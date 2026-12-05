@@ -1,61 +1,32 @@
 import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
-
-export interface Book {
-  id: number;
-  title: string;
-  author: string;
-  description?: string;
-  year?: number;
-}
+import { Book, BookDocument } from './schemas/book.schema';
 
 @Injectable()
 export class BooksService {
-  private books: Book[] = [];
-  private currentId = 1;
+  constructor(@InjectModel(Book.name) private readonly bookModel: Model<BookDocument>) {}
 
-  create(createBookDto: CreateBookDto): Book {
-    const newBook: Book = {
-      id: this.currentId++,
-      title: createBookDto.title,
-      author: createBookDto.author,
-      description: createBookDto.description,
-      year: createBookDto.year,
-    };
-    this.books.push(newBook);
-    return newBook;
+  async create(createBookDto: CreateBookDto): Promise<BookDocument> {
+    const createdBook = new this.bookModel(createBookDto);
+    return createdBook.save();
   }
 
-  findAll(): Book[] {
-    return this.books;
+  async findAll(): Promise<BookDocument[]> {
+    return this.bookModel.find().exec();
   }
 
-  findOne(id: number): Book | null {
-    const book = this.books.find(book => book.id === id);
-    return book || null;
+  async findOne(id: string): Promise<BookDocument | null> {
+    return this.bookModel.findById(id).exec();
   }
 
-  update(id: number, updateBookDto: UpdateBookDto): Book | null {
-    const index = this.books.findIndex(book => book.id === id);
-    if (index === -1) {
-      return null;
-    }
-    
-    const updatedBook = {
-      ...this.books[index],
-      ...updateBookDto,
-    };
-    this.books[index] = updatedBook;
-    return updatedBook;
+  async update(id: string, updateBookDto: UpdateBookDto): Promise<BookDocument | null> {
+    return this.bookModel.findByIdAndUpdate(id, updateBookDto, { new: true }).exec();
   }
 
-  remove(id: number): boolean {
-    const index = this.books.findIndex(book => book.id === id);
-    if (index === -1) {
-      return false;
-    }
-    this.books.splice(index, 1);
-    return true;
+  async remove(id: string): Promise<BookDocument | null> {
+    return this.bookModel.findByIdAndDelete(id).exec();
   }
 }

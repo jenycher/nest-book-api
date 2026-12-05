@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Get, Post, Put, Body, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
 import { BooksService } from './books.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
@@ -18,17 +18,17 @@ export class BooksController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    const book = this.booksService.findOne(+id);
+  async findOne(@Param('id') id: string) {
+    const book = await this.booksService.findOne(id);
     if (!book) {
       return { message: 'Книга не найдена' };
     }
     return book;
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateBookDto: UpdateBookDto) {
-    const updated = this.booksService.update(+id, updateBookDto);
+  @Put(':id')
+  async update(@Param('id') id: string, @Body() updateBookDto: UpdateBookDto) {
+    const updated = await this.booksService.update(id, updateBookDto);
     if (!updated) {
       return { message: 'Книга не найдена' };
     }
@@ -37,8 +37,8 @@ export class BooksController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  remove(@Param('id') id: string) {
-    const removed = this.booksService.remove(+id);
+  async remove(@Param('id') id: string) {
+    const removed = await this.booksService.remove(id);
     if (!removed) {
       return { message: 'Книга не найдена' };
     }
