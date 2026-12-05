@@ -1,7 +1,7 @@
 # NestJS Book API 📚
 
-RESTful API для управления коллекцией книг, построенный на фреймворке NestJS.  
-Проект создан в рамках изучения NestJS и демонстрирует базовые принципы работы с контроллерами, сервисами и Dependency Injection.
+RESTful API для управления коллекцией книг, построенный на фреймворке NestJS с базой данных MongoDB.  
+Проект создан в рамках изучения NestJS и демонстрирует подключение БД через `@nestjs/mongoose`, работу со схемами и CRUD-операции.
 
 ## Содержание
 - [Технологии](#технологии)
@@ -15,6 +15,8 @@ RESTful API для управления коллекцией книг, пост�
 ## Технологии
 
 - **NestJS** - прогрессивный фреймворк для создания эффективных Node.js приложений
+- **MongoDB** - документоориентированная NoSQL база данных
+- **Mongoose** (`@nestjs/mongoose`) - ODM для работы с MongoDB через схемы и модели
 - **TypeScript** - типизированный JavaScript
 - **Express.js** - под капотом (по умолчанию)
 
@@ -23,8 +25,19 @@ RESTful API для управления коллекцией книг, пост�
 ### Предварительные требования
 - Установленный Node.js (версия 20 или выше)
 - Установленный npm (менеджер пакетов)
+- Запущенный MongoDB (например, в Docker)
 
-### Установка
+### Запуск MongoDB в Docker
+
+```bash
+docker run -d --name library-mongo \
+  -p 27017:27017 \
+  -e MONGO_INITDB_ROOT_USERNAME=admin \
+  -e MONGO_INITDB_ROOT_PASSWORD=secretpassword \
+  mongo
+```
+
+### Установка и старт приложения
 
 ```bash
 # Клонируйте репозиторий
@@ -49,7 +62,7 @@ npm run start:prod
 npm run start
 ```
 
-Приложение запустится на `http://localhost:3002`
+Приложение запустится на `http://localhost:3002` и подключится к MongoDB по строке подключения из `src/app.module.ts`.
 
 ## API Эндпоинты
 
@@ -58,18 +71,20 @@ npm run start
 | `POST` | `/books` | Создать новую книгу |
 | `GET` | `/books` | Получить все книги |
 | `GET` | `/books/:id` | Получить книгу по ID |
-| `PATCH` | `/books/:id` | Обновить книгу |
+| `PUT` | `/books/:id` | Обновить книгу |
 | `DELETE` | `/books/:id` | Удалить книгу |
 
 ### Формат данных книги
 
 ```typescript
 {
-  id: number;        // Уникальный идентификатор (генерируется автоматически)
-  title: string;     // Название книги
-  author: string;    // Автор книги
+  _id: string;         // Идентификатор документа MongoDB (генерируется автоматически)
+  title: string;       // Название книги (обязательно)
+  author: string;      // Автор книги (обязательно)
   description?: string; // Описание (опционально)
-  year?: number;     // Год издания (опционально)
+  year?: number;       // Год издания (опционально)
+  createdAt: Date;     // Дата создания (заполняет Mongoose автоматически)
+  updatedAt: Date;     // Дата обновления (заполняет Mongoose автоматически)
 }
 ```
 
@@ -88,14 +103,17 @@ curl -X POST http://localhost:3002/books \
   }'
 ```
 
-**Ответ (200 Created):**
+**Ответ (201 Created):**
 ```json
 {
-  "id": 1,
+  "_id": "6b13d015d152809f9b93fcb9",
   "title": "Война и мир",
   "author": "Лев Толстой",
   "description": "Роман-эпопея",
-  "year": 1869
+  "year": 1869,
+  "createdAt": "2026-12-05T08:49:25.879Z",
+  "updatedAt": "2026-12-05T08:49:25.879Z",
+  "__v": 0
 }
 ```
 
@@ -109,7 +127,7 @@ curl http://localhost:3002/books
 ```json
 [
   {
-    "id": 1,
+    "_id": "6b13d015d152809f9b93fcb9",
     "title": "Война и мир",
     "author": "Лев Толстой",
     "description": "Роман-эпопея",
@@ -121,13 +139,13 @@ curl http://localhost:3002/books
 ### 3. Получение книги по ID
 
 ```bash
-curl http://localhost:3002/books/1
+curl http://localhost:3002/books/6b13d015d152809f9b93fcb9
 ```
 
 **Ответ (200 OK):**
 ```json
 {
-  "id": 1,
+  "_id": "6b13d015d152809f9b93fcb9",
   "title": "Война и мир",
   "author": "Лев Толстой",
   "description": "Роман-эпопея",
@@ -135,7 +153,7 @@ curl http://localhost:3002/books/1
 }
 ```
 
-**Если книга не найдена (404):**
+**Если книга не найдена (200, пустой сценарий):**
 ```json
 {
   "message": "Книга не найдена"
@@ -145,7 +163,7 @@ curl http://localhost:3002/books/1
 ### 4. Обновление книги
 
 ```bash
-curl -X PATCH http://localhost:3002/books/1 \
+curl -X PUT http://localhost:3002/books/6b13d015d152809f9b93fcb9 \
   -H "Content-Type: application/json" \
   -d '{
     "title": "Война и мир (обновленное издание)",
@@ -156,10 +174,9 @@ curl -X PATCH http://localhost:3002/books/1 \
 **Ответ (200 OK):**
 ```json
 {
-  "id": 1,
+  "_id": "6b13d015d152809f9b93fcb9",
   "title": "Война и мир (обновленное издание)",
   "author": "Лев Толстой",
-  "description": "Роман-эпопея",
   "year": 1870
 }
 ```
@@ -167,7 +184,7 @@ curl -X PATCH http://localhost:3002/books/1 \
 ### 5. Удаление книги
 
 ```bash
-curl -X DELETE http://localhost:3002/books/1
+curl -X DELETE http://localhost:3002/books/6b13d015d152809f9b93fcb9
 ```
 
 **Ответ (200 OK):**
@@ -186,11 +203,13 @@ nest-book-api/
 │   │   ├── dto/
 │   │   │   ├── create-book.dto.ts    # DTO для создания книги
 │   │   │   └── update-book.dto.ts    # DTO для обновления книги
+│   │   ├── schemas/
+│   │   │   └── book.schema.ts        # Mongoose-схема книги (@Prop-декораторы)
 │   │   ├── books.controller.ts       # Контроллер (обработка запросов)
-│   │   ├── books.service.ts          # Сервис (бизнес-логика)
-│   │   └── books.module.ts           # Модуль (сборка компонентов)
+│   │   ├── books.service.ts          # Сервис (работа с моделью БД)
+│   │   └── books.module.ts           # Модуль (MongooseModule.forFeature)
 │   ├── app.controller.ts             # Корневой контроллер
-│   ├── app.module.ts                 # Корневой модуль
+│   ├── app.module.ts                 # Корневой модуль (MongooseModule.forRoot)
 │   └── main.ts                       # Точка входа
 ├── test/                             # Тесты
 ├── package.json
@@ -203,12 +222,12 @@ nest-book-api/
 
 ### Dependency Injection (DI)
 
-NestJS использует встроенную систему DI. Компоненты регистрируются в модулях и внедряются через конструктор:
+NestJS использует встроенную систему DI. Модель Mongoose внедряется в сервис через токен:
 
 ```typescript
-@Controller('books')
-export class BooksController {
-  constructor(private readonly booksService: BooksService) {}
+@Injectable()
+export class BooksService {
+  constructor(@InjectModel(Book.name) private readonly bookModel: Model<BookDocument>) {}
 }
 ```
 
@@ -226,18 +245,37 @@ export class BooksController {
                          ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    BooksService                             │
-│                    (бизнес-логика)                          │
+│              (операции через модель Mongoose)               │
 └────────────────────────┬────────────────────────────────────┘
                          ▼
 ┌─────────────────────────────────────────────────────────────┐
-│                  In-memory Storage                          │
-│              (массив книг в переменной)                     │
+│                    MongoDB (контейнер Docker)               │
+│                 коллекция nest_books в library_db           │
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### Хранение данных
+### Подключение к базе данных
 
-В текущей версии данные хранятся в памяти (массив `books` в сервисе). При перезапуске сервера все данные сбрасываются.
+Корневой модуль создаёт соединение с MongoDB:
+
+```typescript
+@Module({
+  imports: [
+    MongooseModule.forRoot('mongodb://admin:***@localhost:27017/library_db?authSource=admin'),
+    BooksModule,
+  ],
+})
+export class AppModule {}
+```
+
+Фича-модуль регистрирует схему:
+
+```typescript
+@Module({
+  imports: [MongooseModule.forFeature([{ name: Book.name, schema: BookSchema }])],
+})
+export class BooksModule {}
+```
 
 ## Скрипты
 
@@ -254,4 +292,3 @@ export class BooksController {
 ## Лицензия
 
 ISC
-
