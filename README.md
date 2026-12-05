@@ -277,6 +277,28 @@ export class AppModule {}
 export class BooksModule {}
 ```
 
+## Тестирование
+
+Домашнее задание «2.7. Тестирование. Библиотека Jest».
+
+### Задание 1
+Пакет `@nestjs/testing` установлен (зависимость `@nestjs/testing` в `package.json`).
+
+### Задание 2. Unit-тесты для BooksService
+Файл `src/books/books.service.spec.ts`. Тестовый модуль создаётся через `Test.createTestingModule` из `@nestjs/testing`; модель Mongoose передаётся через секцию `providers` с токеном `getModelToken(Book.name)` (как в [документации NestJS](https://docs.nestjs.com/techniques/mongodb#testing)).
+Покрыты методы: `create`, `findAll`, `findOne` (найдено/не найдено), `update` (найдено/не найдено), `remove`.
+
+### Задание 3. E2E-тесты для BooksController
+Файл `test/books.controller.e2e-spec.ts`. В тестовом модуле `BooksService` подменён заглушками `jest.fn()` (`providers: [{ provide: BooksService, useValue: mockBooksService }]` — реальный сервис не реализуется). Запросы через `supertest`.
+Покрыты маршруты: `POST /books`, `GET /books`, `GET /books/:id` (найдено/не найдено), `PUT /books/:id` (найдено/не найдено), `DELETE /books/:id` (найдено/не найдено).
+
+### Запуск
+```bash
+npm run test        # unit-тесты (10 тестов, 3 сьюта)
+npm run test:e2e    # e2e-тесты (9 тестов, 2 сьюта)
+npm run test:cov    # покрытие
+```
+
 ## Скрипты
 
 | Команда | Описание |
@@ -287,6 +309,7 @@ export class BooksModule {}
 | `npm run build` | Сборка TypeScript в JavaScript |
 | `npm run test` | Запуск тестов |
 | `npm run test:watch` | Запуск тестов в режиме наблюдения |
+| `npm run test:e2e` | Запуск e2e-тестов (конфигурация `test/jest-e2e.json`)|
 
 
 ## Лицензия
