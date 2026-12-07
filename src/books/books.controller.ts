@@ -1,4 +1,15 @@
-import { Controller, Get, Post, Put, Body, Param, Delete, HttpCode, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Body,
+  Param,
+  Delete,
+  HttpCode,
+  HttpStatus,
+  NotFoundException,
+} from '@nestjs/common';
 import { BooksService } from './books.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
@@ -21,7 +32,7 @@ export class BooksController {
   async findOne(@Param('id') id: string) {
     const book = await this.booksService.findOne(id);
     if (!book) {
-      return { message: 'Книга не найдена' };
+      throw new NotFoundException('Книга не найдена');
     }
     return book;
   }
@@ -30,7 +41,7 @@ export class BooksController {
   async update(@Param('id') id: string, @Body() updateBookDto: UpdateBookDto) {
     const updated = await this.booksService.update(id, updateBookDto);
     if (!updated) {
-      return { message: 'Книга не найдена' };
+      throw new NotFoundException('Книга не найдена');
     }
     return updated;
   }
@@ -40,7 +51,7 @@ export class BooksController {
   async remove(@Param('id') id: string) {
     const removed = await this.booksService.remove(id);
     if (!removed) {
-      return { message: 'Книга не найдена' };
+      throw new NotFoundException('Книга не найдена');
     }
     return { message: 'Книга удалена' };
   }

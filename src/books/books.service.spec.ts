@@ -108,4 +108,13 @@ describe('BooksService', () => {
     expect(mockBookModel.findByIdAndDelete).toHaveBeenCalledWith('book-id-1');
     expect(result).toBe(testBook);
   });
+
+  it('remove() возвращает null, если книга не найдена', async () => {
+    mockBookModel.exec.mockResolvedValueOnce(null);
+
+    const result = await service.remove('unknown-id');
+
+    expect(mockBookModel.findByIdAndDelete).toHaveBeenCalledWith('unknown-id');
+    expect(result).toBeNull();
+  });
 });

@@ -80,14 +80,14 @@ describe('BooksController (e2e)', () => {
       });
   });
 
-  it('GET /books/:id — если книга не найдена, возвращается сообщение (200)', async () => {
+  it('GET /books/:id — если книга не найдена, 404 Not Found', async () => {
     mockBooksService.findOne.mockResolvedValueOnce(null);
 
     return request(app.getHttpServer())
       .get('/books/unknown-id')
-      .expect(200)
+      .expect(404)
       .expect((res) => {
-        expect(res.body).toEqual({ message: 'Книга не найдена' });
+        expect(res.body.message).toBe('Книга не найдена');
       });
   });
 
@@ -107,15 +107,15 @@ describe('BooksController (e2e)', () => {
       });
   });
 
-  it('PUT /books/:id — если книга не найдена, возвращается сообщение (200)', async () => {
+  it('PUT /books/:id — если книга не найдена, 404 Not Found', async () => {
     mockBooksService.update.mockResolvedValueOnce(null);
 
     return request(app.getHttpServer())
       .put('/books/unknown-id')
       .send({ title: 'Новое название' })
-      .expect(200)
+      .expect(404)
       .expect((res) => {
-        expect(res.body).toEqual({ message: 'Книга не найдена' });
+        expect(res.body.message).toBe('Книга не найдена');
       });
   });
 
@@ -131,14 +131,14 @@ describe('BooksController (e2e)', () => {
       });
   });
 
-  it('DELETE /books/:id — если книга не найдена, возвращается сообщение (200)', async () => {
+  it('DELETE /books/:id — если книга не найдена, 404 Not Found', async () => {
     mockBooksService.remove.mockResolvedValueOnce(null);
 
     return request(app.getHttpServer())
       .delete('/books/unknown-id')
-      .expect(200)
+      .expect(404)
       .expect((res) => {
-        expect(res.body).toEqual({ message: 'Книга не найдена' });
+        expect(res.body.message).toBe('Книга не найдена');
       });
   });
 });
